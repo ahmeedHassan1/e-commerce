@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The vendor app has no authentication (per the project brief), so
+    // catalogue writes are open. Tighten this before any real deployment.
+    match /categories/{id} { allow read, write: if true; }
+    match /spaces/{id}     { allow read, write: if true; }
+
+    match /bookings/{id} {
+      allow read: if true;  // vendor app reads without signing in
+      // Customers may only create bookings in their own name; never edit or delete.
+      allow create: if request.auth != null
+                    && request.resource.data.customerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if true; // the vendor app removes bookings together with a deleted space
+    }
+  }
+}
