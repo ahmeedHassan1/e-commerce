@@ -47,6 +47,7 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   intl: 0.20.3
   geocoding: ^5.1.0
+  firebase_messaging: ^17.1.0
 
 dev_dependencies:
   flutter_test:

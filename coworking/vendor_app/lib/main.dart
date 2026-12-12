@@ -16,7 +16,8 @@ Future<void> main() async {
   final notifier = getIt<BookingNotifier>();
   await notifier.init();
   // Lives as long as the app process, so it is never cancelled.
-  getIt<WatchNewBookings>()().listen(notifier.show);
+  // Backgrounded, the FCM push is what alerts the vendor; showing this one too would duplicate it.
+  getIt<WatchNewBookings>()().where((_) => WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed).listen(notifier.show);
 
   runApp(const VendorApp());
 }

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# FCM sender credential: never commit
+/assets/fcm_service_account.json

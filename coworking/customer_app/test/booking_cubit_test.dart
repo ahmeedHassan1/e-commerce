@@ -5,6 +5,7 @@ import 'package:customer_app/core/app_exception.dart';
 import 'package:customer_app/features/auth/domain/auth_repository.dart';
 import 'package:customer_app/features/booking/domain/booking_repository.dart';
 import 'package:customer_app/features/booking/domain/usecases.dart';
+import 'package:customer_app/features/booking/domain/vendor_notifier.dart';
 import 'package:customer_app/features/booking/presentation/booking_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,6 +24,17 @@ class FakeBookingRepository implements BookingRepository {
   }
 }
 
+class FakeVendorNotifier implements VendorNotifier {
+  final sent = <Booking>[];
+  bool fail = false;
+
+  @override
+  Future<void> bookingPlaced(Booking booking) async {
+    if (fail) throw Exception('offline');
+    sent.add(booking);
+  }
+}
+
 const space = Space(
   id: 's1', name: 'Hub', description: '', imageBase64: '', categoryId: 'c',
   roomCount: 3, seatsPerRoom: 4, latitude: 0, longitude: 0,
@@ -36,12 +48,14 @@ Booking bookingOf(int room, String slot, DateTime date) => Booking(
 
 void main() {
   late FakeBookingRepository repo;
+  late FakeVendorNotifier vendor;
   late BookingCubit cubit;
   final now = DateTime(2026, 12, 9, 10, 30);
 
   setUp(() {
     repo = FakeBookingRepository();
-    cubit = BookingCubit(WatchDayBookings(repo), PlaceBooking(repo), space, user, clock: () => now);
+    vendor = FakeVendorNotifier();
+    cubit = BookingCubit(WatchDayBookings(repo), PlaceBooking(repo, vendor), space, user, clock: () => now);
   });
   tearDown(() => cubit.close());
 
@@ -94,5 +108,20 @@ void main() {
     expect(cubit.state.done, isFalse);
     expect(cubit.state.submitting, isFalse);
     expect(cubit.state.error, contains('Someone just booked'));
+  });
+
+  test('the vendor is notified after a booking, and a failed alert does not fail it', () async {
+    cubit
+      ..selectRoom(1)
+      ..selectSlot('13:00');
+    vendor.fail = true;
+    await cubit.submit();
+    expect(cubit.state.done, isTrue);
+    expect(repo.placed, hasLength(1));
+
+    vendor.fail = false;
+    cubit.selectSlot('15:00');
+    await cubit.submit();
+    expect(vendor.sent, hasLength(1));
   });
 }
