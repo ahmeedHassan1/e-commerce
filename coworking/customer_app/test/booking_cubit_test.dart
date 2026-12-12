@@ -41,9 +41,9 @@ const space = Space(
 );
 const user = AppUser(id: 'u1', email: 'u@x.com');
 
-Booking bookingOf(int room, String slot, DateTime date) => Booking(
+Booking bookingOf(int room, String slot, DateTime date, {String customerId = 'u2'}) => Booking(
       spaceId: 's1', spaceName: 'Hub', roomNumber: room, date: date, slot: slot,
-      seats: 1, customerId: 'u2', customerEmail: 'o@x.com', createdAt: DateTime(2026),
+      seats: 1, customerId: customerId, customerEmail: 'o@x.com', createdAt: DateTime(2026),
     );
 
 void main() {
@@ -122,6 +122,18 @@ void main() {
     vendor.fail = false;
     cubit.selectSlot('15:00');
     await cubit.submit();
+    await Future<void>.delayed(Duration.zero);
     expect(vendor.sent, hasLength(1));
+  });
+
+  test('my own booking showing up in the live stream is not reported as a lost race', () async {
+    cubit
+      ..selectRoom(2)
+      ..selectSlot('13:00');
+    repo.controller.add([bookingOf(2, '13:00', cubit.state.date, customerId: 'u1')]);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.error, isNull);
+    expect(cubit.state.slot, '13:00');
   });
 }

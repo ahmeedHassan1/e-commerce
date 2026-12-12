@@ -95,7 +95,7 @@ class BookingCubit extends Cubit<BookingState> {
       (bookings) {
         final room = state.room;
         final slot = state.slot;
-        final lostSlot = room != null && slot != null && bookings.any((b) => b.roomNumber == room && b.slot == slot);
+        final lostSlot = room != null && slot != null && bookings.any((b) => b.roomNumber == room && b.slot == slot && b.customerId != _user.id);
         emit(state.copyWith(
           bookings: bookings,
           loading: false,

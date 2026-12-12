@@ -1,5 +1,7 @@
 import 'package:coworking_shared/coworking_shared.dart';
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'booking_repository.dart';
@@ -18,11 +20,7 @@ class PlaceBooking {
 
   Future<void> call(Booking booking) async {
     await _repo.place(booking);
-    // The booking is already saved; a failed alert must not turn it into an error.
-    try {
-      await _vendor.bookingPlaced(booking);
-    } catch (e) {
-      debugPrint('Vendor notification failed: $e');
-    }
+    // The booking is saved; the alert is best effort and must not make the customer wait or fail.
+    unawaited(_vendor.bookingPlaced(booking).catchError((Object e) => debugPrint('Vendor notification failed: $e')));
   }
 }
